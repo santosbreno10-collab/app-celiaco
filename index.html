@@ -139,7 +139,7 @@ ul.ing li.warn{background:var(--amber-bg); border-color:var(--amber); color:var(
 </main>
 
 <script>
-const CAMPOS = "code,product_name,brands,ingredients_text,allergens_tags,traces_tags,nutriments";
+const CAMPOS = "code,product_name,product_name_pt,generic_name,brands,ingredients_text,ingredients_text_pt,allergens_tags,traces_tags,nutriments";
 const PROIBIDOS = ["trigo","centeio","cevada","malte","semolina","espelta","kamut","triticale","farinha de rosca","gluten","wheat","rye","barley"];
 const SUSPEITOS = ["aveia","amido","aroma","extrato de levedura","proteina vegetal","molho de soja","oat"];
 
@@ -266,14 +266,29 @@ function mostrar(p, outros) {
 }
 
 /* Busca */
+function ajustar(p) {
+  p.product_name = p.product_name || p.product_name_pt || p.generic_name || "";
+  p.ingredients_text = p.ingredients_text || p.ingredients_text_pt || "";
+  return p;
+}
+
 async function pesquisar(busca) {
-  const url = /^\d{8,14}$/.test(busca)
-    ? `https://world.openfoodfacts.org/api/v2/product/${busca}.json?fields=${CAMPOS}`
-    : `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(busca)}&search_simple=1&action=process&json=1&page_size=6&lc=pt&fields=${CAMPOS}`;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error("http");
-  const d = await r.json();
-  return d.product ? [d.product] : (d.products || []).filter(p => p.product_name);
+  if (/^\d{8,14}$/.test(busca)) {
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${busca}.json?fields=${CAMPOS}`);
+    if (!r.ok) throw new Error("http");
+    const d = await r.json();
+    return d.product ? [ajustar(d.product)].filter(p => p.product_name) : [];
+  }
+  const base = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(busca)}&search_simple=1&action=process&json=1&page_size=10&sort_by=unique_scans_n&fields=${CAMPOS}`;
+  const pais = "&tagtype_0=countries&tag_contains_0=contains&tag_0=brazil";
+  for (const url of [base + pais, base]) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("http");
+    const d = await r.json();
+    const lista = (d.products || []).map(ajustar).filter(p => p.product_name);
+    if (lista.length) return lista;
+  }
+  return [];
 }
 
 async function buscar(busca) {
