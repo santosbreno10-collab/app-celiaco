@@ -37,7 +37,14 @@ body{
 .wrap{max-width:720px; margin:0 auto; padding:28px 20px 56px}
 h1,h2{font-family:"Bricolage Grotesque",Georgia,serif; margin:0; line-height:1.1}
 h1{font-size:clamp(2rem,6vw,2.9rem); font-weight:800; letter-spacing:-.02em}
-.sub{color:var(--muted); margin:10px 0 26px; max-width:46ch}
+.sub{color:var(--muted); margin:10px 0 22px; max-width:46ch}
+
+.tabs{display:flex; gap:6px; margin:0 0 24px; border-bottom:2px solid var(--line); overflow-x:auto}
+.tabs button{
+  background:none; color:var(--muted); border-radius:0; padding:10px 16px; white-space:nowrap;
+  border-bottom:3px solid transparent; margin-bottom:-2px;
+}
+.tabs button[aria-selected="true"]{color:var(--brand); border-bottom-color:var(--brand)}
 
 form{display:flex; gap:10px; flex-wrap:wrap}
 input[type=search]{
@@ -79,6 +86,7 @@ ul.ing{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8
 ul.ing li{padding:5px 12px; border-radius:999px; background:var(--surface); border:1px solid var(--line); font-size:.95rem}
 ul.ing li.bad{background:var(--red-bg); border-color:var(--red); color:var(--red); font-weight:600}
 ul.ing li.warn{background:var(--amber-bg); border-color:var(--amber); color:var(--amber); font-weight:600}
+ul.ing li.ok{background:var(--green-bg); border-color:var(--green); color:var(--green); font-weight:500}
 
 .fb{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:24px}
 .fb span{color:var(--muted)}
@@ -107,6 +115,13 @@ ul.ing li.warn{background:var(--amber-bg); border-color:var(--amber); color:var(
 .dot.red{background:var(--red)} .dot.amber{background:var(--amber)} .dot.green{background:var(--green)}
 .nm{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 
+#aba-seguros .intro{color:var(--muted); margin:0 0 4px; max-width:60ch}
+#aba-seguros h3:first-of-type{margin-top:20px}
+.cuidados{margin-top:34px; padding:20px 22px; border-radius:18px; background:var(--amber-bg); border:2px solid var(--amber)}
+.cuidados h3{margin:0 0 10px; color:var(--amber)}
+.cuidados ul{margin:0; padding-left:20px}
+.cuidados li{margin:6px 0}
+
 .aviso{margin-top:34px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.88rem}
 @media (prefers-reduced-motion:no-preference){
   .status{animation:pop .25s ease-out}
@@ -119,20 +134,85 @@ ul.ing li.warn{background:var(--amber-bg); border-color:var(--amber); color:var(
   <h1>Posso comer isto?</h1>
   <p class="sub">Pesquise um alimento pelo nome ou código de barras e veja as informações nutricionais e se ele tem glúten.</p>
 
-  <form id="f">
-    <input id="q" type="search" placeholder="Ex.: biscoito de arroz ou 7891000100103" aria-label="Nome ou código de barras" autocomplete="off" required>
-    <button id="btn" type="submit">Pesquisar</button>
-  </form>
-  <p class="hint">Dica: o código de barras (só números) dá o resultado mais preciso.</p>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" id="t-busca" aria-selected="true" aria-controls="aba-busca">Pesquisar</button>
+    <button type="button" role="tab" id="t-seguros" aria-selected="false" aria-controls="aba-seguros">Alimentos sem glúten</button>
+  </nav>
 
-  <div id="out" aria-live="polite"></div>
+  <div id="aba-busca" role="tabpanel" aria-labelledby="t-busca">
+    <form id="f">
+      <input id="q" type="search" placeholder="Ex.: biscoito de arroz ou 7891000100103" aria-label="Nome ou código de barras" autocomplete="off" required>
+      <button id="btn" type="submit">Pesquisar</button>
+    </form>
+    <p class="hint">Dica: o código de barras (só números) dá o resultado mais preciso.</p>
 
-  <section id="hist" hidden>
-    <div class="top">
-      <h3>Pesquisas recentes</h3>
-      <button type="button" class="clear" id="limpar">Limpar histórico</button>
+    <div id="out" aria-live="polite"></div>
+
+    <section id="hist" hidden>
+      <div class="top">
+        <h3>Pesquisas recentes</h3>
+        <button type="button" class="clear" id="limpar">Limpar histórico</button>
+      </div>
+      <ul id="histLista"></ul>
+    </section>
+  </div>
+
+  <section id="aba-seguros" role="tabpanel" aria-labelledby="t-seguros" hidden>
+    <p class="intro">Alimentos do dia a dia que, no estado natural e sem preparo industrial, não contêm glúten. A lista não é completa, é um guia para consulta rápida.</p>
+
+    <h3>Arroz, milho, raízes e tubérculos</h3>
+    <ul class="ing">
+      <li class="ok">Arroz (branco, integral)</li><li class="ok">Milho e pipoca</li><li class="ok">Fubá e canjica</li>
+      <li class="ok">Mandioca (aipim, macaxeira)</li><li class="ok">Tapioca (goma)</li><li class="ok">Polvilho</li>
+      <li class="ok">Batata</li><li class="ok">Batata-doce</li><li class="ok">Inhame</li><li class="ok">Quinoa</li>
+    </ul>
+
+    <h3>Feijões e leguminosas</h3>
+    <ul class="ing">
+      <li class="ok">Feijão</li><li class="ok">Lentilha</li><li class="ok">Grão-de-bico</li><li class="ok">Ervilha</li>
+    </ul>
+
+    <h3>Frutas</h3>
+    <ul class="ing">
+      <li class="ok">Banana</li><li class="ok">Maçã</li><li class="ok">Laranja</li><li class="ok">Mamão</li>
+      <li class="ok">Manga</li><li class="ok">Uva</li><li class="ok">Melancia</li><li class="ok">Abacaxi</li>
+      <li class="ok">Morango</li><li class="ok">Abacate</li><li class="ok">Limão</li>
+    </ul>
+
+    <h3>Legumes e verduras</h3>
+    <ul class="ing">
+      <li class="ok">Alface</li><li class="ok">Tomate</li><li class="ok">Cenoura</li><li class="ok">Abóbora</li>
+      <li class="ok">Couve</li><li class="ok">Brócolis</li><li class="ok">Cebola</li><li class="ok">Alho</li>
+      <li class="ok">Pepino</li><li class="ok">Chuchu</li><li class="ok">Abobrinha</li><li class="ok">Beterraba</li>
+    </ul>
+
+    <h3>Carnes, peixes e ovos (frescos, sem empanar nem tempero pronto)</h3>
+    <ul class="ing">
+      <li class="ok">Carne bovina</li><li class="ok">Frango</li><li class="ok">Carne de porco</li>
+      <li class="ok">Peixes</li><li class="ok">Ovos</li>
+    </ul>
+
+    <h3>Leite e derivados simples</h3>
+    <ul class="ing">
+      <li class="ok">Leite</li><li class="ok">Queijos simples (minas, mussarela)</li>
+      <li class="ok">Manteiga</li><li class="ok">Iogurte natural</li>
+    </ul>
+
+    <h3>Outros</h3>
+    <ul class="ing">
+      <li class="ok">Café puro</li><li class="ok">Azeite</li><li class="ok">Mel</li>
+      <li class="ok">Açúcar</li><li class="ok">Sal</li><li class="ok">Água de coco</li>
+    </ul>
+
+    <div class="cuidados">
+      <h3>Cuidados importantes</h3>
+      <ul>
+        <li>Um alimento natural não tem glúten, mas a <strong>versão industrializada</strong> pode ter. Confira sempre o rótulo: "não contém glúten".</li>
+        <li>Fique atento a empanados, embutidos (salsicha, linguiça, presunto), caldos e temperos prontos, molhos e shoyu, que costumam ter glúten.</li>
+        <li>A <strong>contaminação cruzada</strong> conta: tábua de corte, panelas, torradeira e óleo de fritura usado para outras comidas podem passar glúten.</li>
+        <li>Aveia, farinha de arroz e farinha de milho só são seguras se o rótulo disser que não contêm glúten, porque podem ser contaminadas na fábrica.</li>
+      </ul>
     </div>
-    <ul id="histLista"></ul>
   </section>
 
   <p class="aviso">Este app é uma ferramenta de apoio. Sempre confira o rótulo da embalagem e siga a orientação do seu médico ou nutricionista. Dados do Open Food Facts, que podem estar incompletos.</p>
@@ -147,6 +227,16 @@ const $ = id => document.getElementById(id);
 const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const tem = (t, lista) => lista.some(x => t.includes(x));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* Abas */
+function aba(nome) {
+  ["busca", "seguros"].forEach(n => {
+    $("aba-" + n).hidden = n !== nome;
+    $("t-" + n).setAttribute("aria-selected", n === nome);
+  });
+}
+$("t-busca").onclick = () => aba("busca");
+$("t-seguros").onclick = () => aba("seguros");
 
 /* Armazenamento no navegador (guarda mesmo depois de fechar a página) */
 const store = {
