@@ -103,3 +103,200 @@ ul.ing li.warn{background:var(--amber-bg); border-color:var(--amber); color:var(
   padding:11px 14px; background:var(--surface); color:var(--ink); border:1px solid var(--line); font-weight:500;
 }
 #hist li button.item:hover{border-color:var(--brand)}
+.dot{width:12px; height:12px; border-radius:50%; flex:none}
+.dot.red{background:var(--red)} .dot.amber{background:var(--amber)} .dot.green{background:var(--green)}
+.nm{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+.aviso{margin-top:34px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.88rem}
+@media (prefers-reduced-motion:no-preference){
+  .status{animation:pop .25s ease-out}
+  @keyframes pop{from{transform:scale(.98); opacity:.4}to{transform:none; opacity:1}}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Posso comer isto?</h1>
+  <p class="sub">Pesquise um alimento pelo nome ou código de barras e veja as informações nutricionais e se ele tem glúten.</p>
+
+  <form id="f">
+    <input id="q" type="search" placeholder="Ex.: biscoito de arroz ou 7891000100103" aria-label="Nome ou código de barras" autocomplete="off" required>
+    <button id="btn" type="submit">Pesquisar</button>
+  </form>
+  <p class="hint">Dica: o código de barras (só números) dá o resultado mais preciso.</p>
+
+  <div id="out" aria-live="polite"></div>
+
+  <section id="hist" hidden>
+    <div class="top">
+      <h3>Pesquisas recentes</h3>
+      <button type="button" class="clear" id="limpar">Limpar histórico</button>
+    </div>
+    <ul id="histLista"></ul>
+  </section>
+
+  <p class="aviso">Este app é uma ferramenta de apoio. Sempre confira o rótulo da embalagem e siga a orientação do seu médico ou nutricionista. Dados do Open Food Facts, que podem estar incompletos.</p>
+</main>
+
+<script>
+const CAMPOS = "code,product_name,brands,ingredients_text,allergens_tags,traces_tags,nutriments";
+const PROIBIDOS = ["trigo","centeio","cevada","malte","semolina","espelta","kamut","triticale","farinha de rosca","gluten","wheat","rye","barley"];
+const SUSPEITOS = ["aveia","amido","aroma","extrato de levedura","proteina vegetal","molho de soja","oat"];
+
+const $ = id => document.getElementById(id);
+const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+const tem = (t, lista) => lista.some(x => t.includes(x));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* Armazenamento no navegador (guarda mesmo depois de fechar a página) */
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+let historico = store.get("historico") || [];
+let feedback = store.get("feedback") || {};
+
+const COR = { CONTEM_GLUTEN: "red", ATENCAO: "amber", SEGURO: "green" };
+const chave = p => p.code || norm(p.product_name);
+
+function analisar(ingredientes, alergenos) {
+  const ing = norm(ingredientes), ale = norm(alergenos);
+  if (ale.includes("contem gluten") || tem(ing, PROIBIDOS)) return "CONTEM_GLUTEN";
+  if (!ing || ale.includes("pode conter gluten") || tem(ing, SUSPEITOS)) return "ATENCAO";
+  return "SEGURO";
+}
+
+function alergenosDe(p) {
+  if ((p.allergens_tags || []).includes("en:gluten")) return "contem gluten";
+  if ((p.traces_tags || []).includes("en:gluten")) return "pode conter gluten";
+  return "";
+}
+
+function fmt(v, un) {
+  if (v === undefined || v === null || v === "") return "não informado";
+  return (Math.round(Number(v) * 10) / 10).toString().replace(".", ",") + " " + un;
+}
+
+/* Histórico */
+function registrar(p, risco) {
+  const k = chave(p);
+  historico = historico.filter(h => h.key !== k);
+  historico.unshift({ key: k, nome: p.product_name || "Produto sem nome", marca: p.brands || "", risco, busca: p.code || p.product_name });
+  historico = historico.slice(0, 10);
+  store.set("historico", historico);
+  renderHist();
+}
+
+function renderHist() {
+  $("hist").hidden = historico.length === 0;
+  $("histLista").innerHTML = historico.map((h, i) => {
+    const f = feedback[h.key];
+    return `<li><button type="button" class="item" data-i="${i}">
+      <span class="dot ${COR[h.risco]}" title="${h.risco}"></span>
+      <span class="nm">${esc(h.nome)}${h.marca ? " · " + esc(h.marca) : ""}</span>
+      <span>${f === "like" ? "👍" : f === "dislike" ? "👎" : ""}</span>
+    </button></li>`;
+  }).join("");
+  document.querySelectorAll("#histLista .item").forEach(b =>
+    b.onclick = () => { const h = historico[b.dataset.i]; $("q").value = h.busca; buscar(h.busca); });
+}
+
+$("limpar").onclick = () => { historico = []; store.set("historico", historico); renderHist(); };
+
+/* Resultado */
+function mostrar(p, outros) {
+  const ingr = p.ingredients_text || "";
+  const risco = analisar(ingr, alergenosDe(p));
+  const n = p.nutriments || {};
+  const k = chave(p);
+  const info = {
+    CONTEM_GLUTEN: ["red", "Contém glúten", "Evite este alimento. Ele tem ingrediente ou alerta de glúten."],
+    ATENCAO: ["amber", "Atenção", "Não dá para ter certeza. Confira o rótulo antes de consumir."],
+    SEGURO: ["green", "Sem glúten encontrado", "Nenhum ingrediente com glúten foi encontrado. Confira o rótulo mesmo assim."]
+  }[risco];
+
+  const itens = ingr.split(/[,;]/).map(s => s.trim()).filter(Boolean).map(s => {
+    const t = norm(s);
+    const cls = tem(t, PROIBIDOS) ? "bad" : tem(t, SUSPEITOS) ? "warn" : "";
+    return `<li class="${cls}">${esc(s)}</li>`;
+  }).join("");
+
+  $("out").innerHTML = `
+    <section class="status ${info[0]}" role="status">
+      <div class="tag">${info[1]}</div>
+      <p>${info[2]}</p>
+    </section>
+    <div class="prod">
+      <h2>${esc(p.product_name || "Produto sem nome")}</h2>
+      ${p.brands ? `<p class="brand">${esc(p.brands)}</p>` : ""}
+    </div>
+    <dl class="nutri">
+      <div><dt>Calorias</dt><dd>${fmt(n["energy-kcal_100g"], "kcal")}</dd></div>
+      <div><dt>Gorduras</dt><dd>${fmt(n.fat_100g, "g")}</dd></div>
+      <div><dt>Carboidratos</dt><dd>${fmt(n.carbohydrates_100g, "g")}</dd></div>
+      <div><dt>Proteínas</dt><dd>${fmt(n.proteins_100g, "g")}</dd></div>
+      <div><dt>Fibras</dt><dd>${fmt(n.fiber_100g, "g")}</dd></div>
+      <div><dt>Sódio</dt><dd>${fmt(n.sodium_100g, "g")}</dd></div>
+    </dl>
+    <p class="per">Valores por 100 g do produto.</p>
+    <h3>Ingredientes</h3>
+    ${itens ? `<ul class="ing">${itens}</ul>` : `<p class="msg">Este produto não tem lista de ingredientes cadastrada. Leia o rótulo da embalagem.</p>`}
+    <div class="fb">
+      <span>Você gostou deste produto?</span>
+      <button type="button" class="like" data-v="like" aria-pressed="${feedback[k] === "like"}">👍 Gostei</button>
+      <button type="button" class="dislike" data-v="dislike" aria-pressed="${feedback[k] === "dislike"}">👎 Não gostei</button>
+    </div>
+    ${outros && outros.length ? `<div class="others"><h3>Outros resultados</h3>${outros.map((o, i) =>
+      `<button type="button" data-i="${i}">${esc(o.product_name || "Sem nome")}${o.brands ? " · " + esc(o.brands) : ""}</button>`).join("")}</div>` : ""}
+  `;
+
+  document.querySelectorAll(".fb button").forEach(b => b.onclick = () => {
+    if (feedback[k] === b.dataset.v) delete feedback[k]; else feedback[k] = b.dataset.v;
+    store.set("feedback", feedback);
+    document.querySelectorAll(".fb button").forEach(x => x.setAttribute("aria-pressed", feedback[k] === x.dataset.v));
+    renderHist();
+  });
+
+  if (outros) document.querySelectorAll(".others button").forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.i);
+    mostrar(outros[i], [p, ...outros.filter((_, j) => j !== i)]);
+  });
+
+  registrar(p, risco);
+}
+
+/* Busca */
+async function pesquisar(busca) {
+  const url = /^\d{8,14}$/.test(busca)
+    ? `https://world.openfoodfacts.org/api/v2/product/${busca}.json?fields=${CAMPOS}`
+    : `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(busca)}&search_simple=1&action=process&json=1&page_size=6&lc=pt&fields=${CAMPOS}`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("http");
+  const d = await r.json();
+  return d.product ? [d.product] : (d.products || []).filter(p => p.product_name);
+}
+
+async function buscar(busca) {
+  busca = busca.trim();
+  if (!busca) return;
+  $("btn").disabled = true; $("btn").textContent = "Buscando...";
+  $("out").innerHTML = `<p class="msg">Buscando "${esc(busca)}"...</p>`;
+  try {
+    const lista = await pesquisar(busca);
+    if (!lista.length) {
+      $("out").innerHTML = `<p class="msg">Não encontrei esse alimento. Tente outro nome ou use o código de barras.</p>`;
+    } else {
+      mostrar(lista[0], lista.slice(1));
+    }
+  } catch (err) {
+    $("out").innerHTML = `<p class="msg">Não consegui buscar agora. Confira sua internet e tente de novo.</p>`;
+  } finally {
+    $("btn").disabled = false; $("btn").textContent = "Pesquisar";
+  }
+}
+
+$("f").addEventListener("submit", e => { e.preventDefault(); buscar($("q").value); });
+renderHist();
+</script>
+</body>
+</html>
