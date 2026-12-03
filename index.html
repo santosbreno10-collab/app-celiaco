@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sem Glúten · Pesquisa de alimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f2f6f3; --surface:#ffffff; --ink:#15302a; --muted:#5b6f68; --line:#d5e0da;
+  --brand:#1f5c4d; --brand-ink:#ffffff;
+  --red:#b83227; --red-bg:#fbe9e7;
+  --amber:#8a6100; --amber-bg:#fff3d1;
+  --green:#1f7a4d; --green-bg:#e1f4e9;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a17; --surface:#16251f; --ink:#e6f0ec; --muted:#9bb0a8; --line:#2a3d36;
+    --brand:#6fcfae; --brand-ink:#0f1a17;
+    --red:#ff8a7d; --red-bg:#3a1c18;
+    --amber:#f2c14e; --amber-bg:#3a2e0d;
+    --green:#6fd9a0; --green-bg:#133524;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:17px; line-height:1.5;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+}
+.wrap{max-width:720px; margin:0 auto; padding:28px 20px 56px}
+h1,h2{font-family:"Bricolage Grotesque",Georgia,serif; margin:0; line-height:1.1}
+h1{font-size:clamp(2rem,6vw,2.9rem); font-weight:800; letter-spacing:-.02em}
+.sub{color:var(--muted); margin:10px 0 26px; max-width:46ch}
+
+form{display:flex; gap:10px; flex-wrap:wrap}
+input[type=search]{
+  flex:1 1 240px; min-width:0; font:inherit; color:var(--ink);
+  background:var(--surface); border:2px solid var(--line); border-radius:14px;
+  padding:14px 16px;
+}
+input[type=search]:focus-visible,button:focus-visible{outline:3px solid var(--brand); outline-offset:2px}
+button{
+  font:inherit; font-weight:600; cursor:pointer; border:0; border-radius:14px;
+  padding:14px 24px; background:var(--brand); color:var(--brand-ink);
+}
+button:disabled{opacity:.6; cursor:wait}
+.hint{color:var(--muted); font-size:.9rem; margin:10px 2px 0}
+
+#out{margin-top:28px}
+.msg{padding:18px; border:2px dashed var(--line); border-radius:14px; color:var(--muted)}
+
+.status{border-radius:18px; padding:22px 22px 20px; border:2px solid}
+.status .tag{font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:clamp(1.6rem,5vw,2.2rem); line-height:1.1}
+.status p{margin:8px 0 0}
+.status.red{background:var(--red-bg); border-color:var(--red); color:var(--red)}
+.status.amber{background:var(--amber-bg); border-color:var(--amber); color:var(--amber)}
+.status.green{background:var(--green-bg); border-color:var(--green); color:var(--green)}
+.status p{color:var(--ink)}
+
+.prod{margin:26px 0 4px}
+.prod h2{font-size:1.5rem}
+.prod .brand{color:var(--muted); margin:2px 0 0}
+
+dl.nutri{margin:14px 0 0; border-top:1px solid var(--line)}
+dl.nutri div{display:flex; justify-content:space-between; gap:12px; padding:11px 2px; border-bottom:1px solid var(--line)}
+dl.nutri dt{color:var(--muted)}
+dl.nutri dd{margin:0; font-weight:600; font-variant-numeric:tabular-nums}
+.per{color:var(--muted); font-size:.88rem; margin:8px 2px 0}
+
+h3{font-family:"Bricolage Grotesque",sans-serif; font-size:1.15rem; margin:28px 0 10px}
+ul.ing{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px}
+ul.ing li{padding:5px 12px; border-radius:999px; background:var(--surface); border:1px solid var(--line); font-size:.95rem}
+ul.ing li.bad{background:var(--red-bg); border-color:var(--red); color:var(--red); font-weight:600}
+ul.ing li.warn{background:var(--amber-bg); border-color:var(--amber); color:var(--amber); font-weight:600}
+
+.fb{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:24px}
+.fb span{color:var(--muted)}
+.fb button{background:var(--surface); color:var(--ink); border:2px solid var(--line); padding:10px 18px}
+.fb button[aria-pressed="true"].like{border-color:var(--green); background:var(--green-bg); color:var(--green)}
+.fb button[aria-pressed="true"].dislike{border-color:var(--red); background:var(--red-bg); color:var(--red)}
+
+.others{margin-top:26px}
+.others button{
+  display:block; width:100%; text-align:left; margin-top:8px; padding:11px 14px;
+  background:var(--surface); color:var(--ink); border:1px solid var(--line); font-weight:500;
+}
+.others button:hover{border-color:var(--brand)}
+
+#hist{margin-top:34px}
+#hist .top{display:flex; justify-content:space-between; align-items:center; gap:12px}
+#hist h3{margin:0}
+#hist .clear{background:none; color:var(--muted); padding:6px 10px; font-weight:500; font-size:.9rem; text-decoration:underline}
+#hist ul{list-style:none; margin:10px 0 0; padding:0}
+#hist li button.item{
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left; margin-top:8px;
+  padding:11px 14px; background:var(--surface); color:var(--ink); border:1px solid var(--line); font-weight:500;
+}
+#hist li button.item:hover{border-color:var(--brand)}
